@@ -91,4 +91,25 @@ is written in bash.
 Anything that adoption has to work around is filed here as its own line, the way JCT21
 was.
 
+### §JCT52 Apt packages a host declares
+
+Found 2026-12-04 on Japode Cloud's server, which also runs Jogarei's self-hosted GitHub
+Actions runners (user `jogarei-runner`, label `jogarei`). The Site workflow's deploy job
+runs `actions/setup-node@v4` on the host; the Node 26 it downloads is linked against
+`libatomic.so.1`, which Ubuntu 24.04 minimal does not ship, so every step died with
+"node: error while loading shared libraries: libatomic.so.1" (run 47336346109). The fix
+was `apt-get install -y libatomic1`, done by hand over SSH as root: nothing declares it,
+so the next server built from jcloud.yml (`host apply`) lacks it again and `survey`
+never says so.
+
+`host.requires` cannot carry it: it names commands checked on PATH (docker, compose,
+rsync, git), and a shared library is no command.
+
+Do: a `host.packages` list in jcloud.yml, each an apt package with an optional `why` (`-
+{name: libatomic1, why: Node from actions/setup-node needs it}`). `host apply` installs
+the missing ones with `apt-get install -y --no-install-recommends`, after one `apt-get
+update`; `observe` reads `dpkg-query -W -f '${Status}'` for each, and `survey` reports a
+missing one with a stable code (`host.package-missing`). Then Japode/cloud declares
+libatomic1 there with that why.
+
 ## Block F — Moving a service: one archive carries it to an empty server

@@ -12,6 +12,7 @@
 
 - ⏳ **JCT23** (deps: cloud C190) **survey holds a server only to its services; the timers, modes and firewall it needs are asserted in hand-written bash** — a manifest's declared backup implying its own timer, once a manifest can say it runs one. → §JCT23
 - 📋 **JCT29** (deps: JCT21 ✅, JCT24 ✅, JCT25 ✅, JCT28 ✅, cloud C190) **Viglet Cloud's server is watched by nothing that reads it against what its own tree declares** — Adopting it with only jcloud.yml and manifests, no Viglet bash, is the proof the watch is transparent to a platform. → §JCT29
+- 📋 **JCT52** (deps: —) **A host needs an apt library the deploy's tools load, and jcloud.yml can declare only commands on PATH** — libatomic1 was installed by hand for the Actions runners; the next server lacks it and survey never says so. → §JCT52
 
 ## Block F — Moving a service: one archive carries it to an empty server
 
