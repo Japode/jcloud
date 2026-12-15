@@ -223,10 +223,12 @@ func ExportSet(root, name string) (files []exportFile, left, problems []string) 
 		add(prof.AddonFile(n.Type), true, true)
 	}
 
-	// The edge: the top-level compose file, every file it bind-mounts from inside
-	// the tree (the Caddyfile, on Japode), and the platform's own profile.
-	add("docker-compose.yml", true, true)
-	for _, rel := range edgeMounts(root) {
+	// The edge: the top-level compose files (JCT56), every file they bind-mount
+	// from inside the tree (the Caddyfile, on Japode), and the platform's profile.
+	for _, at := range prof.Compose {
+		add(at, true, true)
+	}
+	for _, rel := range edgeMounts(root, prof) {
 		add(rel, false, true)
 	}
 	add(ProfileFile, false, true)
@@ -327,21 +329,14 @@ func pinLines(prof *Profile, m *Manifest, body string) string {
 	return strings.Join(found, "\n") + "\n"
 }
 
-// edgeMounts is every regular file under root that the top-level compose file
-// bind-mounts, in either volume syntax. A directory is passed over: on Japode that
+// edgeMounts is every regular file under root that the top-level compose files
+// bind-mount, in either volume syntax. A source is relative to the project
+// directory, the first file's (JCT56). A directory is passed over: on Japode that
 // is caddy/sites, every service's routes, and this one's is already taken. A source
 // that leaves the root, or that is a named volume, is not a file of the tree.
-func edgeMounts(root string) []string {
-	data, err := os.ReadFile(filepath.Join(root, "docker-compose.yml"))
+func edgeMounts(root string, prof *Profile) []string {
+	compose, err := readEdgeCompose(root, prof)
 	if err != nil {
-		return nil
-	}
-	var compose struct {
-		Services map[string]struct {
-			Volumes []yaml.Node `yaml:"volumes"`
-		} `yaml:"services"`
-	}
-	if yaml.Unmarshal(data, &compose) != nil {
 		return nil
 	}
 	var out []string
@@ -367,7 +362,7 @@ func edgeMounts(root string) []string {
 			if path.IsAbs(source) || filepath.IsAbs(source) {
 				continue
 			}
-			rel := path.Clean(filepath.ToSlash(source))
+			rel := path.Join(prof.ProjectDir(), filepath.ToSlash(source))
 			if rel == ".." || strings.HasPrefix(rel, "../") {
 				continue
 			}

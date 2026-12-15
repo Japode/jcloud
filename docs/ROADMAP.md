@@ -4,8 +4,6 @@
 
 ## Block B — A second platform: jcloud checks a tree that is not the Japode one
 
-- 🛠 **JCT56** (deps: —) **The top-level compose file is read only at the platform root, so one kept under docker/ cannot be surveyed** — Viglet Cloud's compose lives in docker/, and its contract test fails on that checkout. → §JCT56
-
 ## Block C — The product page: jcloud on japode.com/jcloud/
 
 ## Block D — What jcloud prints: a report a reader can act on

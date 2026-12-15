@@ -42,7 +42,6 @@ import (
 	"time"
 
 	"filippo.io/age"
-	"gopkg.in/yaml.v3"
 )
 
 // CaddyDataDir is where the official Caddy image keeps its storage; certificates
@@ -58,16 +57,7 @@ const defaultCertDays = 14
 // edgeContainer is the top-level compose service that runs the Caddy edge and the
 // container it runs as: its container_name, or the platform's prefix and its name.
 // With one service it is that one; with several, the one whose image is caddy.
-func edgeContainer(compose []byte, prof *Profile) (svc, container string, err error) {
-	var top struct {
-		Services map[string]struct {
-			Image         string `yaml:"image"`
-			ContainerName string `yaml:"container_name"`
-		} `yaml:"services"`
-	}
-	if err := yaml.Unmarshal(compose, &top); err != nil {
-		return "", "", fmt.Errorf("docker-compose.yml: %w", err)
-	}
+func edgeContainer(top *edgeCompose, prof *Profile) (svc, container string, err error) {
 	var names []string
 	for name, s := range top.Services {
 		if len(top.Services) == 1 || strings.HasPrefix(path.Base(strings.SplitN(s.Image, ":", 2)[0]), "caddy") {
@@ -76,7 +66,7 @@ func edgeContainer(compose []byte, prof *Profile) (svc, container string, err er
 	}
 	sort.Strings(names)
 	if len(names) != 1 {
-		return "", "", errors.New("docker-compose.yml: no single Caddy service runs the edge")
+		return "", "", errors.New("the top-level compose files: no single Caddy service runs the edge")
 	}
 	s := top.Services[names[0]]
 	if s.ContainerName != "" {
@@ -139,9 +129,9 @@ func ExportCerts(root, name, identity, dir string, recipients []string, run stre
 	if prof.RouteKind != "caddy" {
 		return nil, nil, []string{"certificates: an " + prof.RouteKind + " edge's are not carried by this build" + cost}
 	}
-	compose, err := os.ReadFile(filepath.Join(root, "docker-compose.yml"))
+	compose, err := readEdgeCompose(root, prof)
 	if err != nil {
-		return nil, nil, []string{"certificates: " + unwrapPath(err).Error() + cost}
+		return nil, nil, []string{"certificates: " + err.Error() + cost}
 	}
 	svc, container, err := edgeContainer(compose, prof)
 	if err != nil {

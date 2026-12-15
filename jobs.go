@@ -184,7 +184,7 @@ func loadJobPlatform(root string, run jobRunner, w io.Writer) (*jobPlatform, err
 	if err != nil {
 		return nil, err
 	}
-	project, err := composeProject(root)
+	project, err := composeProject(root, prof)
 	if err != nil {
 		return nil, err
 	}
@@ -196,11 +196,11 @@ func loadJobPlatform(root string, run jobRunner, w io.Writer) (*jobPlatform, err
 	}
 	pins, _ := os.ReadFile(filepath.Join(root, filepath.FromSlash(prof.PinFile)))
 	pinned := parseDotEnv(string(pins))
-	p.composeArg = []string{"compose", "--project-directory", root, "--env-file", filepath.Join(root, ".env")}
+	p.composeArg = []string{"compose", "--project-directory", filepath.Join(root, filepath.FromSlash(prof.ProjectDir())), "--env-file", filepath.Join(root, ".env")}
 	if pins != nil {
 		p.composeArg = append(p.composeArg, "--env-file", filepath.Join(root, filepath.FromSlash(prof.PinFile)))
 	}
-	p.composeArg = append(p.composeArg, "-f", filepath.Join(root, "docker-compose.yml"))
+	p.composeArg = append(p.composeArg, prof.ComposeArgs(root)...)
 	for _, name := range names {
 		data, err := os.ReadFile(filepath.Join(root, prof.ManifestPath(name)))
 		if err != nil {
@@ -482,7 +482,10 @@ var requiredVarRE = regexp.MustCompile(`\$\{([A-Za-z_][A-Za-z0-9_]*):?\?`)
 // environment does not set, for a job that starts nothing and only has to read
 // the files' shape: the health watch before a first deploy.
 func (p *jobPlatform) placeholders() []string {
-	files := []string{filepath.Join(p.root, "docker-compose.yml")}
+	var files []string
+	for _, at := range p.prof.Compose {
+		files = append(files, filepath.Join(p.root, filepath.FromSlash(at)))
+	}
 	for _, svc := range append(append([]string{}, p.services...), p.undeployed...) {
 		files = append(files, filepath.Join(p.root, p.prof.ServiceDir(svc), "docker-compose.yml"))
 	}

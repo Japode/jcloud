@@ -34,8 +34,6 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-
-	"gopkg.in/yaml.v3"
 )
 
 // Observed is what the collector saw, as a file of `<kind> <name> <value>` lines.
@@ -300,26 +298,20 @@ func SurveyAgainst(d Declared, o *Observed) []Divergence {
 func DeclaredIn(root string) (Declared, error) {
 	var d Declared
 
-	edge, err := os.ReadFile(filepath.Join(root, "docker-compose.yml"))
-	if err != nil {
-		return d, err
-	}
-	var compose struct {
-		Services map[string]struct{} `yaml:"services"`
-	}
-	if err := yaml.Unmarshal(edge, &compose); err != nil {
-		return d, fmt.Errorf("docker-compose.yml: %w", err)
-	}
-	for name := range compose.Services {
-		if !contains(d.Others, name) {
-			d.Others = append(d.Others, name)
-		}
-	}
-
-	// Where the manifests sit is the platform's to say (JCT2).
+	// Where the manifests and the top-level compose files sit is the platform's
+	// to say (JCT2, JCT56).
 	prof, err := LoadProfile(root)
 	if err != nil {
 		return d, err
+	}
+	edge, err := readEdgeCompose(root, prof)
+	if err != nil {
+		return d, err
+	}
+	for name := range edge.Services {
+		if !contains(d.Others, name) {
+			d.Others = append(d.Others, name)
+		}
 	}
 	d.Host = prof.Host
 	found, err := prof.Services(root)

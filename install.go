@@ -73,7 +73,6 @@ import (
 	"strings"
 
 	"filippo.io/age"
-	"gopkg.in/yaml.v3"
 )
 
 // dockerRunner runs one command with stdin and stdout; a variable for the tests.
@@ -109,7 +108,8 @@ type installPlan struct {
 	prof    *Profile
 	m       *Manifest
 	project string
-	edge    []string          // the edge compose file's services
+	edge    []string          // the edge compose files' services
+	top     *edgeCompose      // the top-level compose files the edge is read from (JCT56)
 	needs   []resolvedNeed    // owned needs, resolved from the archive's addons
 	write   map[string][]byte // root-relative path -> content
 	env     map[string]string // the merged configuration
@@ -174,13 +174,27 @@ func planInstall(archive, root, identity string, run dockerRunner) (*installPlan
 	if p.m, err = Parse(manifest); err != nil {
 		return nil, []string{err.Error()}
 	}
-	// The project name the volumes are created under is the edge compose file's
-	// that will run them: the target's own when it has one.
-	top := files["docker-compose.yml"]
-	if own, err := os.ReadFile(filepath.Join(root, "docker-compose.yml")); err == nil && p.mapped {
-		top = own
+	// The project name the volumes are created under is the top-level compose
+	// files' that will run them: the target's own when it has them, otherwise the
+	// ones the archive carries where the source's jcloud.yml listed them (JCT56).
+	archived, _ := edgeComposeFiles(p.src.Compose, func(at string) ([]byte, error) {
+		if body, ok := files[at]; ok {
+			return body, nil
+		}
+		return nil, os.ErrNotExist
+	})
+	if p.top, err = parseEdgeCompose(archived); err != nil {
+		err = fmt.Errorf("the archive carries no edge compose file: %w", err)
 	}
-	if p.project, p.edge, err = composeTop(top); err != nil {
+	if p.mapped {
+		if own, ownErr := readEdgeCompose(root, p.prof); ownErr == nil {
+			p.top, err = own, nil
+		}
+	}
+	if err != nil {
+		return nil, []string{err.Error()}
+	}
+	if p.project, p.edge, err = composeTop(p.top); err != nil {
 		return nil, []string{err.Error()}
 	}
 
@@ -248,7 +262,7 @@ func planInstall(archive, root, identity string, run dockerRunner) (*installPlan
 	// already holds where it keeps them.
 	svcCompose := filepath.ToSlash(filepath.Join(p.prof.ServiceDir(p.m.Name), "docker-compose.yml"))
 	seen := map[string]bool{}
-	for _, at := range []string{"docker-compose.yml", svcCompose} {
+	for _, at := range append(append([]string{}, p.prof.Compose...), svcCompose) {
 		body, planned := p.write[at]
 		if !planned {
 			body, _ = os.ReadFile(filepath.Join(root, filepath.FromSlash(at)))
@@ -277,7 +291,7 @@ func (p *installPlan) planCerts(files map[string][]byte, run dockerRunner, bad f
 	if p.certs == nil {
 		return
 	}
-	svc, name, err := edgeContainer(files["docker-compose.yml"], p.prof)
+	svc, name, err := edgeContainer(p.top, p.prof)
 	if err != nil {
 		bad("%s: %v", p.certs.Member, err)
 		return
@@ -537,27 +551,18 @@ func mergeLines(existing, add string) (string, error) {
 	return out, nil
 }
 
-// composeTop is the edge compose file's project name and services.
-func composeTop(data []byte) (string, []string, error) {
-	if data == nil {
-		return "", nil, errors.New("the archive carries no docker-compose.yml for the edge")
-	}
-	var top struct {
-		Name     string               `yaml:"name"`
-		Services map[string]yaml.Node `yaml:"services"`
-	}
-	if err := yaml.Unmarshal(data, &top); err != nil {
-		return "", nil, fmt.Errorf("docker-compose.yml: %w", err)
-	}
-	if top.Name == "" {
-		return "", nil, errors.New("docker-compose.yml declares no top-level name:, so the volumes cannot be named")
+// composeTop is the edge compose files' project name and services.
+func composeTop(top *edgeCompose) (string, []string, error) {
+	name, err := top.project()
+	if err != nil {
+		return "", nil, err
 	}
 	var services []string
 	for s := range top.Services {
 		services = append(services, s)
 	}
 	sort.Strings(services)
-	return top.Name, services, nil
+	return name, services, nil
 }
 
 // lay writes every planned file under root: .env at 0600, the rest at 0644. It
@@ -636,12 +641,12 @@ func (p *installPlan) handOver(root string, user *HostUser, created []string, ru
 
 // compose is the argv deploy.sh would run, with args after it.
 func (p *installPlan) compose(root string, args ...string) []string {
-	argv := []string{"compose", "--project-directory", root, "-p", p.project, "--env-file", filepath.Join(root, ".env")}
+	argv := []string{"compose", "--project-directory", filepath.Join(root, filepath.FromSlash(p.prof.ProjectDir())), "-p", p.project, "--env-file", filepath.Join(root, ".env")}
 	if p.hasPins {
 		argv = append(argv, "--env-file", filepath.Join(root, filepath.FromSlash(p.prof.PinFile)))
 	}
-	argv = append(argv, "-f", filepath.Join(root, "docker-compose.yml"),
-		"-f", filepath.Join(root, p.prof.ServiceDir(p.m.Name), "docker-compose.yml"))
+	argv = append(argv, p.prof.ComposeArgs(root)...)
+	argv = append(argv, "-f", filepath.Join(root, p.prof.ServiceDir(p.m.Name), "docker-compose.yml"))
 	return append(argv, args...)
 }
 

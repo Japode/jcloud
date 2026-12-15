@@ -68,6 +68,11 @@ type Profile struct {
 	// the orphan scan never reads another product's key as this one's.
 	EnvKey string
 
+	// The top-level compose files, relative to the root, in the order `docker
+	// compose -f` takes them (JCT56): the edge, the project name and the
+	// containers beside the services. Japode's is the one docker-compose.yml.
+	Compose []string
+
 	// How the platform backs a service up (JCT6). "backup-conf" is Japode's: a
 	// backup.conf beside the manifest in scripts/backup-lib.sh's directive
 	// grammar, compared both ways. "none" is a platform whose backup tooling reads
@@ -111,6 +116,7 @@ func DefaultProfile() *Profile {
 		Addon:           "addons/{type}/addon.yml",
 		VolumeName:      "{name}-{volume}",
 		EnvKey:          "{prefix}{var}",
+		Compose:         []string{"docker-compose.yml"},
 		Backup:          "backup-conf",
 		EnvExample:      ".env.example",
 	}
@@ -136,6 +142,7 @@ type profileFile struct {
 	Addon           *string   `yaml:"addon"`
 	VolumeName      *string   `yaml:"volume_name"`
 	EnvKey          *string   `yaml:"env_key"`
+	Compose         []string  `yaml:"compose"`
 	Backup          *string   `yaml:"backup"`
 	Builds          *bool     `yaml:"builds"`
 	EnvExample      *string   `yaml:"env_example"`
@@ -193,6 +200,9 @@ func ParseProfile(data []byte) (*Profile, error) {
 	set(&p.Addon, f.Addon)
 	set(&p.VolumeName, f.VolumeName)
 	set(&p.EnvKey, f.EnvKey)
+	if f.Compose != nil {
+		p.Compose = f.Compose
+	}
 	set(&p.Backup, f.Backup)
 	set(&p.EnvExample, f.EnvExample)
 	if f.Builds != nil {
@@ -288,6 +298,14 @@ func (p *Profile) Validate() []string {
 	}
 	for _, c := range p.Carry {
 		relative("carry", c)
+	}
+	if len(p.Compose) == 0 {
+		bad("compose is empty, and the platform's top-level compose file is where its edge and project name are")
+	}
+	for i, c := range p.Compose {
+		if relative("compose", c) && contains(p.Compose[:i], c) {
+			bad("compose names %q twice", c)
+		}
 	}
 	out = append(out, p.validateVolumeName()...)
 	out = append(out, p.validateEnvKey()...)

@@ -196,8 +196,11 @@ func Deploy(root string, o deployOpts, run jobRunner, w io.Writer) int {
 	if err := p.run(p.compose("config", "--quiet")); err != nil {
 		return die("docker compose config: %v", err)
 	}
-	compose, _ := os.ReadFile(filepath.Join(root, "docker-compose.yml"))
-	edge, _, edgeErr := edgeContainer(compose, prof)
+	compose, edgeErr := readEdgeCompose(root, prof)
+	var edge string
+	if edgeErr == nil {
+		edge, _, edgeErr = edgeContainer(compose, prof)
+	}
 	if prof.RouteKind == "caddy" && edgeErr == nil {
 		if err := p.run(p.compose("run", "--rm", "--no-deps", "--entrypoint", "caddy", edge,
 			"validate", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile")); err != nil {

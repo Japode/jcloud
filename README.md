@@ -119,6 +119,9 @@ volume_name: "{name}-{volume}"         # the compose volume a manifest volume mo
                                        # {name_} is the service with - as _
 env_key: "{prefix}{var}"               # how a variable's key is spelled; env_prefix
                                        # still says which keys a service owns
+compose: [docker-compose.yml]          # the top-level compose files, in -f order: the
+                                       # edge and project name; a later one overlays,
+                                       # and paths resolve from the first one's folder
 pin_file: .deploy-state/images.env
 deploy: DEPLOY_SERVICE={name} DEPLOY_IMAGE={image} bash scripts/deploy.sh {name}
 addon: addons/{type}/addon.yml

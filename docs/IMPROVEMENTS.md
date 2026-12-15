@@ -49,28 +49,6 @@ is passed through.
 The two repositories land in order: the platform script first, then the jcloud release
 that drops the fallback, or the platform's CI turns red on a model it never built.
 
-### §JCT56 Top-level compose files the platform names
-
-Found shipping JCT53: `JCLOUD_PLATFORM=../cloud:../../viglet/cloud bash ci/check.sh`
-fails `TestAddonsAndTheEdgeAreDeclaredAndNotStrangers` on the Viglet checkout with `open
-docker-compose.yml: no such file or directory`. Viglet Cloud keeps its compose files
-under `docker/` (`docker/docker-compose.yml` plus `docker-compose.clients.yml`), and
-`jcloud.yml` cannot say so: `survey.go`, `export.go`, `export_data.go`,
-`export_certs.go`, `install.go`, `jobs.go` and `job_deploy.go` each join `root` with the
-literal `docker-compose.yml`.
-
-Build it as a `jcloud.yml` key, `compose:`, a list of the top-level compose files in the
-order `docker compose -f` takes them. Absent, it is `[docker-compose.yml]`. Every reader
-of the edge compose asks the profile for that list: survey's declared containers, export
-and install's edge and volume names, and the `-f` arguments jobs and deploy pass. A
-second file is read as an overlay (its services join, its keys win), not as a separate
-platform.
-
-Tests: the default still reads the root file; `compose: [docker/docker-compose.yml,
-docker/docker-compose.clients.yml]` declares a service only the second file holds; a
-listed file that does not exist is named in the error; the platform contract test passes
-on both checkouts.
-
 ## Block C — The product page: jcloud on japode.com/jcloud/
 
 ## Block D — What jcloud prints: a report a reader can act on

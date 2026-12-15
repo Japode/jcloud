@@ -39,8 +39,6 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
-
-	"gopkg.in/yaml.v3"
 )
 
 // ExportData is one member of the archive that carries state, as the index lists it.
@@ -102,21 +100,12 @@ func sqliteImageRef() string {
 
 // composeProject is the top-level `name:`, which prefixes every volume docker
 // created. Read, and refused when absent, as scripts/backup-lib.sh does.
-func composeProject(root string) (string, error) {
-	data, err := os.ReadFile(filepath.Join(root, "docker-compose.yml"))
+func composeProject(root string, prof *Profile) (string, error) {
+	ec, err := readEdgeCompose(root, prof)
 	if err != nil {
-		return "", unwrapPath(err)
+		return "", err
 	}
-	var top struct {
-		Name string `yaml:"name"`
-	}
-	if err := yaml.Unmarshal(data, &top); err != nil {
-		return "", fmt.Errorf("docker-compose.yml: %w", err)
-	}
-	if top.Name == "" {
-		return "", fmt.Errorf("docker-compose.yml declares no top-level name:, so the volumes docker created cannot be named")
-	}
-	return top.Name, nil
+	return ec.project()
 }
 
 // stage runs one command into a file under dir, hashing as it writes.
@@ -215,7 +204,7 @@ func ExportState(root, name, dir string, stop bool, run streamRunner) (files []e
 	if len(m.Volumes) == 0 {
 		return files, data, notes, problems
 	}
-	project, err := composeProject(root)
+	project, err := composeProject(root, prof)
 	if err != nil {
 		bad("%v", err)
 		return files, data, notes, problems
