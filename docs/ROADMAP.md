@@ -4,8 +4,6 @@
 
 ## Block B — A second platform: jcloud checks a tree that is not the Japode one
 
-- 🛠 **JCT59** (deps: —) **The image variable a template carries is reported as an orphan key nobody reads** — Viglet's .env.example pins turing-demo apart through VIGLET_TURING_DEMO_IMAGE, and agree refuses it. → §JCT59
-
 ## Block C — The product page: jcloud on japode.com/jcloud/
 
 ## Block D — What jcloud prints: a report a reader can act on

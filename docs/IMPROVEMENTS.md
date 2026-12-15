@@ -49,22 +49,6 @@ is passed through.
 The two repositories land in order: the platform script first, then the jcloud release
 that drops the fallback, or the platform's CI turns red on a model it never built.
 
-### §JCT59 The image variable is a known key
-
-Found adopting jcloud v0.13.0 in Viglet Cloud (cloud C190). Viglet's
-`docker/.env.example` carries `VIGLET_TURING_DEMO_IMAGE=`, so the demo can be pinned
-apart from the shared Turing. It is the demo's `image_var` (`VIGLET_{NAME}_IMAGE`), and
-agree's orphan scan reports it as "not declared by the manifest", because the keys it
-counts as known are the variables and the hosts keys, never the image variable the
-deploy pins.
-
-Count `prof.ImageVarOf(m)` as a known key in `orphanEnvKeys` when the manifest has an
-image and no `build:`. A template that carries it is stating where the image is pinned;
-it is not an invitation to set a key nobody reads.
-
-Tests: `PASTE_IMAGE=` in `.env.example` is not an orphan for the fixture; under `build:`
-it still is.
-
 ## Block C — The product page: jcloud on japode.com/jcloud/
 
 ## Block D — What jcloud prints: a report a reader can act on

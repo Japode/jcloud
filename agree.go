@@ -647,6 +647,12 @@ func (m *Manifest) orphanEnvKeys(prof *Profile, others []*Manifest, at, body str
 	for _, k := range m.hostsKeys(prof) {
 		known[k] = true
 	}
+	// The variable the deploy pins the image in (JCT59): a template carrying it
+	// states where the image is pinned, which is configuration this service reads.
+	// A built service is pinned by nothing, so there it is still an orphan.
+	if m.Build == "" {
+		known[prof.ImageVarOf(m)] = true
+	}
 	theirs := func(key string) bool {
 		for _, o := range others {
 			if op := o.EnvPrefix(); len(op) > len(prefix) && strings.HasPrefix(key, op) {

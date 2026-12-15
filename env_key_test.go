@@ -124,3 +124,20 @@ func TestABadKeyIsRefused(t *testing.T) {
 		}
 	}
 }
+
+// JCT59: the image variable a template carries is the service's, not an orphan,
+// unless the service is built here and pinned by nothing.
+func TestTheImageVariableIsAKnownKey(t *testing.T) {
+	m, err := Parse([]byte(fixtureManifest))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := "PASTE_IMAGE=\n"
+	if p := m.orphanEnvKeys(DefaultProfile(), nil, ".env.example", body); len(p) != 0 {
+		t.Fatalf("got:\n  %s", strings.Join(p, "\n  "))
+	}
+	m.Build = "Dockerfile"
+	if p := strings.Join(m.orphanEnvKeys(DefaultProfile(), nil, ".env.example", body), "\n"); !strings.Contains(p, "PASTE_IMAGE= is not declared") {
+		t.Fatalf("a built service pins no image, got:\n%s", p)
+	}
+}
