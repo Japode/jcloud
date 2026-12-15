@@ -49,24 +49,6 @@ is passed through.
 The two repositories land in order: the platform script first, then the jcloud release
 that drops the fallback, or the platform's CI turns red on a model it never built.
 
-### §JCT58 One variable's key spelled out
-
-Found adopting jcloud v0.13.0 in Viglet Cloud (cloud C190). `turing-demo` runs the
-Turing image, so its variable is `TURING_URL`, and Viglet sets it from
-`VIGLET_TURING_DEMO_URL`. `env_key: "VIGLET_{var}"` spells `VIGLET_TURING_URL`, which is
-the shared Turing's key, so agree reports the compose file as not reading it and the key
-as outside the demo's prefix. No platform-wide template spells both: the demo reads a
-product's variable under a prefix that is not the product's.
-
-Build it as `key:` on one `env:` entry, the configuration key spelled out, used in place
-of the `env_key` template for that variable. It is still held to the manifest's
-`env_prefix` (JCT54's check), so the orphan scan still sees it. `key:` with `shared:` is
-refused, since a shared key is its own name.
-
-Tests: `key: VIGLET_TURING_DEMO_URL` on `TURING_URL` asks compose for
-`${VIGLET_TURING_DEMO_URL` and `.env.example` for `VIGLET_TURING_DEMO_URL=`; a `key:`
-outside the prefix is refused; `key:` beside `shared: true` is refused.
-
 ### §JCT59 The image variable is a known key
 
 Found adopting jcloud v0.13.0 in Viglet Cloud (cloud C190). Viglet's

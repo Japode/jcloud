@@ -166,7 +166,9 @@ host:                                  # absent: nothing about the host is asser
 A manifest names its own keys' prefix with `env_prefix: VIGLET_TURING_` (the default is
 its name, upper case, `-` as `_`). A variable with `shared: true` is set by its bare
 name, such as `OPENAI_API_KEY`, and every manifest declaring it has to agree on its
-default and on `secret`.
+default and on `secret`. A variable with `key: VIGLET_TURING_DEMO_URL` is set by that
+key instead of the one `env_key` spells, which suits a service that reads a product's
+variable under its own prefix; the key must sit inside `env_prefix`.
 
 A platform of one service, such as a site's own repository with a `jcloud/` folder, can
 name its manifest by one literal path with no `{name}`, for example

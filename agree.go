@@ -274,6 +274,9 @@ func (m *Manifest) EnvKey(prof *Profile, e EnvVar) string {
 	if e.Shared {
 		return e.Name
 	}
+	if e.Key != "" {
+		return e.Key // spelled out in the manifest (JCT58)
+	}
 	if prof == nil {
 		prof = DefaultProfile()
 	}

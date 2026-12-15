@@ -154,6 +154,11 @@ type EnvVar struct {
 	// the bare name with no prefix, other manifests may declare it too, and agree
 	// holds all of them to one default and one secret.
 	Shared bool `yaml:"shared"`
+	// The configuration key spelled out, in place of jcloud.yml's env_key
+	// template for this one variable (JCT58): a service that reads a product's
+	// variable under its own prefix, as a demo reads TURING_URL from
+	// VIGLET_TURING_DEMO_URL. Still inside env_prefix, so the orphan scan sees it.
+	Key string `yaml:"key"`
 }
 
 // Need is one dependency beside the service. The name is this service's word for
@@ -509,6 +514,17 @@ func (m *Manifest) validateEnv() []string {
 			// repository can render it. A default would be rendered into
 			// .env.example, which is committed.
 			bad("%s: is secret: and carries a value — a secret's value is never in this repository", at)
+		}
+		switch {
+		case e.Key == "":
+		case e.Shared:
+			bad("%s.key: is set beside shared: — a shared variable's key is its own name", at)
+		case e.Value != nil:
+			bad("%s.key: is set beside value: — a fixed value is read from no key", at)
+		case !envRE.MatchString(e.Key):
+			bad("%s.key: %q is not a variable name, upper case", at, e.Key)
+		case !strings.HasPrefix(e.Key, m.EnvPrefix()):
+			bad("%s.key: %q is outside the prefix %s, so a key it leaves behind is never found", at, e.Key, m.EnvPrefix())
 		}
 	}
 	return p

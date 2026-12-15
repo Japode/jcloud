@@ -85,3 +85,42 @@ func TestABadEnvKeyIsRefused(t *testing.T) {
 		}
 	}
 }
+
+// JCT58: one variable's key spelled out, for a service that reads a product's
+// variable under its own prefix.
+func TestAKeySpelledOutOverridesTheTemplate(t *testing.T) {
+	prof := envKeyProfile(t, "VIGLET_{var}")
+	demo := &Manifest{Name: "turing-demo", EnvPrefixDecl: "VIGLET_TURING_DEMO_",
+		Env: []EnvVar{{Name: "TURING_URL", Key: "VIGLET_TURING_DEMO_URL"}}}
+	if p := demo.Validate(); len(p) != 0 && strings.Contains(strings.Join(p, "\n"), "key:") {
+		t.Fatalf("got:\n  %s", strings.Join(p, "\n  "))
+	}
+	if got := demo.EnvKey(prof, demo.Env[0]); got != "VIGLET_TURING_DEMO_URL" {
+		t.Fatalf("got %q", got)
+	}
+	if p := demo.agreeEnvKeys(prof); len(p) != 0 {
+		t.Fatalf("got:\n  %s", strings.Join(p, "\n  "))
+	}
+	example := "VIGLET_TURING_DEMO_URL=x\n"
+	if p := demo.agreeEnvExample(prof, nil, ".env.example", example); len(p) != 0 {
+		t.Fatalf("got:\n  %s", strings.Join(p, "\n  "))
+	}
+}
+
+func TestABadKeyIsRefused(t *testing.T) {
+	v := "x"
+	for _, c := range []struct {
+		e    EnvVar
+		want string
+	}{
+		{EnvVar{Name: "TURING_URL", Key: "VIGLET_TURING_URL"}, "outside the prefix VIGLET_TURING_DEMO_"},
+		{EnvVar{Name: "OPENAI_API_KEY", Key: "VIGLET_TURING_DEMO_KEY", Shared: true}, "beside shared:"},
+		{EnvVar{Name: "MODE", Key: "VIGLET_TURING_DEMO_MODE", Value: &v}, "beside value:"},
+		{EnvVar{Name: "TURING_URL", Key: "viglet_turing_demo_url"}, "is not a variable name"},
+	} {
+		m := &Manifest{Name: "turing-demo", EnvPrefixDecl: "VIGLET_TURING_DEMO_", Env: []EnvVar{c.e}}
+		if p := strings.Join(m.Validate(), "\n"); !strings.Contains(p, c.want) {
+			t.Errorf("%+v: want %q, got:\n%s", c.e, c.want, p)
+		}
+	}
+}

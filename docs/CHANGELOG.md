@@ -24,6 +24,7 @@
 - ✅ **JCT55** **One gate: covers a route and its client copies alike, so gated silos beside an ungated shared instance cannot agree** — instances.gate: holds each client copy's route to its own gate, compared both ways, so gated copies agree beside an open product route.
 - ✅ **JCT56** **The top-level compose file is read only at the platform root, so one kept under docker/ cannot be surveyed** — jcloud.yml's compose: lists the top-level compose files, so survey, export, install and the jobs read a platform keeping them under docker/ (design recorded in `edge_compose.go`).
 - ✅ **JCT57** **volume_name cannot spell a volume whose own name holds _, so turing_demo_model_cache goes undeclared** — volume_name takes {volume_}, the volume's own name with - as _, so turing_demo_model_cache can be declared (design recorded in `README.md`).
+- ✅ **JCT58** **One env_key template cannot spell a variable read under another service's prefix, as turing-demo's TURING_URL** — An env entry's key: spells its configuration key in place of env_key, held inside env_prefix, so turing-demo reads TURING_URL from its own key (design recorded in `README.md`).
 
 ## Block C — The product page: jcloud on japode.com/jcloud/
 
