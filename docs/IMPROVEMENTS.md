@@ -49,29 +49,6 @@ is passed through.
 The two repositories land in order: the platform script first, then the jcloud release
 that drops the fallback, or the platform's CI turns red on a model it never built.
 
-### §JCT54 How a key is spelled, apart from which keys are mine
-
-Found adopting jcloud in Viglet Cloud (cloud C190). Viglet's compose sets a product's
-own variable from `.env` under one platform prefix: `TURING_URL: ${VIGLET_TURING_URL}`,
-`SHIO_URL: ${VIGLET_SHIO_URL}`. jcloud spells a key as `env_prefix` plus the variable,
-so the only prefix that makes `TURING_URL` read `VIGLET_TURING_URL` is `VIGLET_`. The
-orphan scan then reads every `VIGLET_*` key as that manifest's: the other products' URLs
-and the platform's own `VIGLET_BACKUP_*`, `VIGLET_RESTIC_*` and `VIGLET_CLIENT_*`, about
-fifteen refusals on each of the three manifests.
-
-The spelling of a key and the keys a service owns are two facts in one field. Split
-them: a `jcloud.yml` key `env_key:`, a template over `{prefix}` and `{var}` (the
-variable's own name), absent `{prefix}{var}` as today. Viglet sets `VIGLET_{var}` and
-keeps `env_prefix: VIGLET_TURING_`, so `TURING_URL` reads `VIGLET_TURING_URL`, and the
-orphan scan, still scoped to `VIGLET_TURING_`, never sees another product's key. A
-shared variable stays its bare name.
-
-Tests: the default spells `PASTE_SITE_URL` as today; `VIGLET_{var}` with prefix
-`VIGLET_TURING_` asks the compose model for `${VIGLET_TURING_URL}` and `.env.example`
-for `VIGLET_TURING_URL=`; `VIGLET_SHIO_URL=` is not turing's orphan; a declared variable
-whose templated key falls outside its own prefix is refused, since the scan could never
-see it.
-
 ### §JCT55 A gate for the client copies alone
 
 Found adopting jcloud in Viglet Cloud (cloud C190). Each client copy of a product

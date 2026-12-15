@@ -193,6 +193,7 @@ func (m *Manifest) AgreeIn(root string, prof *Profile, in AgreeInputs) ([]string
 			bad("%s: the manifest declares sqlite or exclude paths, or a need whose provider asks for a directive, and this file is not there", confRel)
 		}
 	}
+	p = append(p, m.agreeEnvKeys(prof)...)
 	if env, ok := read(prof.EnvExample); ok {
 		p = append(p, m.agreeEnvExample(prof, others, filepath.ToSlash(prof.EnvExample), env)...)
 	}
@@ -265,15 +266,35 @@ func (m *Manifest) EnvPrefix() string {
 	return m.SCREAM() + "_"
 }
 
-// EnvKey is the configuration key a variable is set by: the prefix and its name,
-// or its bare name when it is shared — one key several services read, such as
-// OPENAI_API_KEY (JCT8). Every check that names a key asks this, so the rule is
-// written once.
-func (m *Manifest) EnvKey(e EnvVar) string {
+// EnvKey is the configuration key a variable is set by: the profile's env_key
+// spelling of the prefix and its name (JCT54), or its bare name when it is shared —
+// one key several services read, such as OPENAI_API_KEY (JCT8). Every check that
+// names a key asks this, so the rule is written once.
+func (m *Manifest) EnvKey(prof *Profile, e EnvVar) string {
 	if e.Shared {
 		return e.Name
 	}
-	return m.EnvPrefix() + e.Name
+	if prof == nil {
+		prof = DefaultProfile()
+	}
+	return prof.EnvKeyOf(m.EnvPrefix(), e.Name)
+}
+
+// agreeEnvKeys refuses a variable whose spelled key falls outside the manifest's own
+// prefix (JCT54). The orphan scan reads only keys under that prefix, so such a key
+// could leave .env.example and nothing would ever say so.
+func (m *Manifest) agreeEnvKeys(prof *Profile) []string {
+	var p []string
+	prefix := m.EnvPrefix()
+	for _, e := range m.Env {
+		if e.Shared || e.Value != nil {
+			continue
+		}
+		if key := m.EnvKey(prof, e); !strings.HasPrefix(key, prefix) {
+			p = append(p, fmt.Sprintf("env: %s is set by %s, outside the prefix %s, so a key it leaves behind is never found — declare env_prefix so env_key spells it inside", e.Name, key, prefix))
+		}
+	}
+	return p
 }
 
 // The variable an address block reads its hosts from. The log field is what
@@ -377,7 +398,7 @@ func (m *Manifest) agreeCompose(at, body string, prof *Profile) []string {
 				bad("%s: %s is not the fixed value %q the manifest declares", at, e.Name, *e.Value)
 			}
 		default:
-			if key := m.EnvKey(e); !strings.Contains(body, "${"+key) {
+			if key := m.EnvKey(prof, e); !strings.Contains(body, "${"+key) {
 				bad("%s: %s does not read ${%s}, so .env cannot set it", at, e.Name, key)
 			}
 		}
@@ -514,7 +535,7 @@ func (m *Manifest) agreeEnvExample(prof *Profile, others []*Manifest, at, body s
 	}
 
 	for _, e := range m.Env {
-		key := m.EnvKey(e)
+		key := m.EnvKey(prof, e)
 		switch {
 		case e.Value != nil:
 			// A fixed value is not configuration. Its presence here would invite
@@ -618,7 +639,7 @@ func (m *Manifest) orphanEnvKeys(prof *Profile, others []*Manifest, at, body str
 	// listing it as unaccounted for would report one mistake twice.
 	known := map[string]bool{}
 	for _, e := range m.Env {
-		known[m.EnvKey(e)] = true
+		known[m.EnvKey(prof, e)] = true
 	}
 	for _, k := range m.hostsKeys(prof) {
 		known[k] = true

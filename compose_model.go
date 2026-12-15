@@ -250,8 +250,8 @@ func (m *Manifest) agreeComposeModel(model *composeModel, needs []resolvedNeed, 
 			if got == nil || *got != *e.Value {
 				bad("%s: %s is not the fixed value %q the manifest declares", at, e.Name, *e.Value)
 			}
-		case got == nil || !strings.Contains(*got, "${"+m.EnvKey(e)):
-			bad("%s: %s does not read ${%s}, so .env cannot set it", at, e.Name, m.EnvKey(e))
+		case got == nil || !strings.Contains(*got, "${"+m.EnvKey(prof, e)):
+			bad("%s: %s does not read ${%s}, so .env cannot set it", at, e.Name, m.EnvKey(prof, e))
 		}
 	}
 

@@ -20,7 +20,8 @@
 // that name as SCREAM spells it (the variable prefix), and {type} is a need's type.
 // {image} is the resolved image, and only the deploy command takes it. volume_name
 // alone takes {name_}, the short name with `-` as `_` in lower case, and {volume},
-// the manifest volume's own name (JCT53).
+// the manifest volume's own name (JCT53). env_key alone takes {prefix}, the
+// manifest's env_prefix, and {var}, the variable's own name (JCT54).
 package main
 
 import (
@@ -59,6 +60,13 @@ type Profile struct {
 	// volumes are spelled otherwise says so here, since renaming a volume that holds
 	// data is a migration and not a configuration change.
 	VolumeName string
+
+	// How a variable's configuration key is spelled (JCT54), with {prefix} and
+	// {var}. Japode's is {prefix}{var}. It is apart from env_prefix, which says
+	// which keys a service owns: a platform that reads TURING_URL from
+	// VIGLET_TURING_URL spells VIGLET_{var} and keeps env_prefix VIGLET_TURING_, so
+	// the orphan scan never reads another product's key as this one's.
+	EnvKey string
 
 	// How the platform backs a service up (JCT6). "backup-conf" is Japode's: a
 	// backup.conf beside the manifest in scripts/backup-lib.sh's directive
@@ -102,6 +110,7 @@ func DefaultProfile() *Profile {
 		Deploy:          "DEPLOY_SERVICE={name} DEPLOY_IMAGE={image} bash scripts/deploy.sh {name}",
 		Addon:           "addons/{type}/addon.yml",
 		VolumeName:      "{name}-{volume}",
+		EnvKey:          "{prefix}{var}",
 		Backup:          "backup-conf",
 		EnvExample:      ".env.example",
 	}
@@ -126,6 +135,7 @@ type profileFile struct {
 	Deploy          *string   `yaml:"deploy"`
 	Addon           *string   `yaml:"addon"`
 	VolumeName      *string   `yaml:"volume_name"`
+	EnvKey          *string   `yaml:"env_key"`
 	Backup          *string   `yaml:"backup"`
 	Builds          *bool     `yaml:"builds"`
 	EnvExample      *string   `yaml:"env_example"`
@@ -182,6 +192,7 @@ func ParseProfile(data []byte) (*Profile, error) {
 	set(&p.Deploy, f.Deploy)
 	set(&p.Addon, f.Addon)
 	set(&p.VolumeName, f.VolumeName)
+	set(&p.EnvKey, f.EnvKey)
 	set(&p.Backup, f.Backup)
 	set(&p.EnvExample, f.EnvExample)
 	if f.Builds != nil {
@@ -279,6 +290,7 @@ func (p *Profile) Validate() []string {
 		relative("carry", c)
 	}
 	out = append(out, p.validateVolumeName()...)
+	out = append(out, p.validateEnvKey()...)
 	return append(out, p.Host.validate()...)
 }
 
@@ -314,6 +326,35 @@ func (p *Profile) Volume(service, volume string) string {
 		"{name}", service,
 		"{volume}", volume,
 	).Replace(p.VolumeName)
+}
+
+// envKeyLiteralRE is what env_key may hold between its words: the characters of a
+// variable name.
+var envKeyLiteralRE = regexp.MustCompile(`^[A-Z0-9_]*$`)
+
+// validateEnvKey holds env_key to its words (JCT54). {var} exactly once, or two
+// variables of a service would read one key; the text around the words is part of
+// a variable name, so upper case, digits and _.
+func (p *Profile) validateEnvKey() []string {
+	var out []string
+	t := p.EnvKey
+	for _, w := range volumeWordRE.FindAllString(t, -1) {
+		if w != "{prefix}" && w != "{var}" {
+			out = append(out, fmt.Sprintf("env_key is %q and names %s, and it takes {prefix} and {var}", t, w))
+		}
+	}
+	if strings.Count(t, "{var}") != 1 {
+		out = append(out, fmt.Sprintf("env_key is %q and has to name {var} exactly once, or two variables would read one key", t))
+	}
+	if !envKeyLiteralRE.MatchString(volumeWordRE.ReplaceAllString(t, "")) {
+		out = append(out, fmt.Sprintf("env_key is %q, and outside its words a key is upper case, digits and _", t))
+	}
+	return out
+}
+
+// EnvKeyOf spells the configuration key of a variable named name under prefix.
+func (p *Profile) EnvKeyOf(prefix, name string) string {
+	return strings.NewReplacer("{prefix}", prefix, "{var}", name).Replace(p.EnvKey)
 }
 
 // ManifestPath is where one service's manifest sits, relative to the root. A

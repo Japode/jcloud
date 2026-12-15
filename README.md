@@ -117,6 +117,8 @@ container_prefix: japode-
 image_var: "{NAME}_IMAGE"              # {NAME}: the short name, upper case, - as _
 volume_name: "{name}-{volume}"         # the compose volume a manifest volume mounts;
                                        # {name_} is the service with - as _
+env_key: "{prefix}{var}"               # how a variable's key is spelled; env_prefix
+                                       # still says which keys a service owns
 pin_file: .deploy-state/images.env
 deploy: DEPLOY_SERVICE={name} DEPLOY_IMAGE={image} bash scripts/deploy.sh {name}
 addon: addons/{type}/addon.yml

@@ -63,7 +63,7 @@ func exportEnvKeys(root string, prof *Profile, m *Manifest) []exportEnvKey {
 		if e.Value != nil {
 			continue
 		}
-		add(exportEnvKey{m.EnvKey(e), e.Default != nil})
+		add(exportEnvKey{m.EnvKey(prof, e), e.Default != nil})
 	}
 	// The keys the host's timers read beside the service's (JCT43): where its
 	// backups go, where its watch alerts. Without them a timer install wrote fails

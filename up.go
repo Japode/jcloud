@@ -118,7 +118,7 @@ func digestOf(ref string) string {
 // (hostsKeys).
 func RequiredEnv(prof *Profile, m *Manifest) (required, fixed []string) {
 	for _, e := range m.Env {
-		key := m.EnvKey(e)
+		key := m.EnvKey(prof, e)
 		if e.Value != nil {
 			fixed = append(fixed, key)
 			continue
