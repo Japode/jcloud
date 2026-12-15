@@ -49,6 +49,70 @@ is passed through.
 The two repositories land in order: the platform script first, then the jcloud release
 that drops the fallback, or the platform's CI turns red on a model it never built.
 
+### §JCT53 A volume name the platform spells
+
+Found adopting jcloud in Viglet Cloud (cloud C190). `agree` holds a manifest volume to
+the mount `<name>-<volume>`, so `turing`'s `store` must be `turing-store`. Viglet's
+compose mounts `turing_store`, `shio_store` and `dumont_store` at `/app/store`, and the
+client copies `turing_vilt_store` (`turing-vilt` with `-` as `_`). Renaming a live
+volume is a data migration, and leaving `volumes:` out switches the comparison off, so
+no manifest there can state what it mounts.
+
+Build it as a `jcloud.yml` key, `volume_name:`, a template over `{name}` (the short name
+or the instance's service), `{NAME_}` (that name with `-` as `_`) and `{volume}`.
+Absent, it is `{name}-{volume}`, which is what the Japode layout has always been; Viglet
+sets `{NAME_}_{volume}` in lower case, or the key spells case explicitly. Every reader
+of the derived name asks the profile: the compose model's mount, `export`'s volume tar,
+`backup` and the instance copies.
+
+Tests: the default still asks `paste-data`; `{NAME_}_{volume}` asks `turing_store` for
+`turing` and `turing_vilt_store` for the instance `turing-vilt`; an unknown placeholder
+or a template with no `{volume}` is refused by name; a mount under the old derivation is
+reported, not accepted.
+
+### §JCT54 How a key is spelled, apart from which keys are mine
+
+Found adopting jcloud in Viglet Cloud (cloud C190). Viglet's compose sets a product's
+own variable from `.env` under one platform prefix: `TURING_URL: ${VIGLET_TURING_URL}`,
+`SHIO_URL: ${VIGLET_SHIO_URL}`. jcloud spells a key as `env_prefix` plus the variable,
+so the only prefix that makes `TURING_URL` read `VIGLET_TURING_URL` is `VIGLET_`. The
+orphan scan then reads every `VIGLET_*` key as that manifest's: the other products' URLs
+and the platform's own `VIGLET_BACKUP_*`, `VIGLET_RESTIC_*` and `VIGLET_CLIENT_*`, about
+fifteen refusals on each of the three manifests.
+
+The spelling of a key and the keys a service owns are two facts in one field. Split
+them: a `jcloud.yml` key `env_key:`, a template over `{prefix}` and `{var}` (the
+variable's own name), absent `{prefix}{var}` as today. Viglet sets `VIGLET_{var}` and
+keeps `env_prefix: VIGLET_TURING_`, so `TURING_URL` reads `VIGLET_TURING_URL`, and the
+orphan scan, still scoped to `VIGLET_TURING_`, never sees another product's key. A
+shared variable stays its bare name.
+
+Tests: the default spells `PASTE_SITE_URL` as today; `VIGLET_{var}` with prefix
+`VIGLET_TURING_` asks the compose model for `${VIGLET_TURING_URL}` and `.env.example`
+for `VIGLET_TURING_URL=`; `VIGLET_SHIO_URL=` is not turing's orphan; a declared variable
+whose templated key falls outside its own prefix is refused, since the scan could never
+see it.
+
+### §JCT55 A gate for the client copies alone
+
+Found adopting jcloud in Viglet Cloud (cloud C190). Each client copy of a product
+(`instances:`, JCT9) is reached through the platform's own gate, `auth_request
+/_client_gate`, which admits only that client's members; the shared instance at
+`turing.viglet.cloud` runs none, since every signed-in user may reach it. A manifest
+states one `gate:` per route, and `agreeInstances` holds the copies to that same route,
+so one of the two is always reported: without `gate:` every copy is "gated and the
+manifest states no gate", and with it the shared route is "open to anyone".
+
+Build it as `instances.gate:`, the URI each copy's route sends its subrequest to,
+compared both ways for the copies exactly as JCT18 compares the route's own; the route's
+`gate:` then speaks only for the hosts the manifest lists. Absent, a copy is held to the
+route's gate as today, so a platform whose copies and main instance are gated alike
+writes nothing new.
+
+Tests: route ungated and `instances.gate: /_client_gate` agree with Viglet's
+`docker/clients.nginx.conf`; a copy missing the gate is "open to anyone"; a copy gated
+through a different URI is named with both; no `instances.gate:` keeps today's report.
+
 ## Block C — The product page: jcloud on japode.com/jcloud/
 
 ## Block D — What jcloud prints: a report a reader can act on
