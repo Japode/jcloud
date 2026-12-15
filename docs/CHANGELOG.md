@@ -21,6 +21,7 @@
 - ✅ **JCT30** **On Windows, agree names some missing files with backslashes and others with slashes in one report** — agree names a file it could not read once, with the profile's slashes, on every OS, so go test passes on Windows too.
 - ✅ **JCT53** **agree derives every volume as <name>-<volume>, so a platform whose volumes are named turing_store cannot agree** — jcloud.yml's volume_name names the volume a manifest volume mounts, and agree, export, install and instance copies all read it (design recorded in `README.md`).
 - ✅ **JCT54** **Under one env_prefix shared by every product, each manifest reads the other products' and the platform's keys as orphans** — jcloud.yml's env_key spells a variable's key apart from env_prefix, so one platform prefix no longer reads other products' keys as orphans (design recorded in `README.md`).
+- ✅ **JCT55** **One gate: covers a route and its client copies alike, so gated silos beside an ungated shared instance cannot agree** — instances.gate: holds each client copy's route to its own gate, compared both ways, so gated copies agree beside an open product route.
 
 ## Block C — The product page: jcloud on japode.com/jcloud/
 

@@ -18,6 +18,8 @@
 // not render is the generator's own check to report. Nor is anything compared that
 // is meant to differ between copies: the host and the client key in variables. Each
 // variable the manifest declares has to be set, and its value is the copy's own.
+// A copy's route is held to instances.gate: when the manifest declares one, so
+// gated silos may sit beside an open shared instance (JCT55).
 // Each volume is the copy's own too, named by jcloud.yml's volume_name with the
 // copy's service standing in for the short name (JCT53), so a copy mounting the
 // product's volume, or none, is reported.
@@ -129,6 +131,9 @@ func (m *Manifest) agreeInstances(model *composeModel, byHost map[string]*proxy,
 			copyOf.Name = name
 			route := m.Routes[0]
 			route.Hosts = []string{strings.ReplaceAll(m.Instances.Host, "{client}", client)}
+			if m.Instances.Gate != "" {
+				route.Gate = m.Instances.Gate // the copies' own gate (JCT55)
+			}
 			copyOf.Routes = []Route{route}
 			problems = append(problems, copyOf.agreeRouteJSON(fmt.Sprintf("route %s (client %s)", route.Hosts[0], client), byHost)...)
 		}

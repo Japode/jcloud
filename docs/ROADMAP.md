@@ -4,7 +4,6 @@
 
 ## Block B — A second platform: jcloud checks a tree that is not the Japode one
 
-- 📋 **JCT55** (deps: —) **One gate: covers a route and its client copies alike, so gated silos beside an ungated shared instance cannot agree** — Viglet Cloud gates each client copy through /_client_gate and leaves the shared Turing open to every signed-in user, which no manifest can state. → §JCT55
 - 🛠 **JCT56** (deps: —) **The top-level compose file is read only at the platform root, so one kept under docker/ cannot be surveyed** — Viglet Cloud's compose lives in docker/, and its contract test fails on that checkout. → §JCT56
 
 ## Block C — The product page: jcloud on japode.com/jcloud/

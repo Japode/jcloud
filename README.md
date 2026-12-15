@@ -196,7 +196,10 @@ compares `proxy_pass` (a `set $var` or an `upstream` block is resolved),
 `client_max_body_size` (nginx's `m` is a MiB) and `proxy_set_header`, where an empty
 value is a strip. Open-source nginx has no active health check, so `health_uri` is not
 compared. A route's `auth_request` (or Caddy's `forward_auth`) is compared with the
-manifest route's `gate:`, the URI of that subrequest, in both directions.
+manifest route's `gate:`, the URI of that subrequest, in both directions. A manifest's
+per-client copies (`instances:`) are held to that same gate unless `instances.gate:`
+names their own, which lets client copies behind a gate sit beside an open shared
+instance.
 
 ## Watching a server
 

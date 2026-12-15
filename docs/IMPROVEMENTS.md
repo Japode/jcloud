@@ -49,26 +49,6 @@ is passed through.
 The two repositories land in order: the platform script first, then the jcloud release
 that drops the fallback, or the platform's CI turns red on a model it never built.
 
-### §JCT55 A gate for the client copies alone
-
-Found adopting jcloud in Viglet Cloud (cloud C190). Each client copy of a product
-(`instances:`, JCT9) is reached through the platform's own gate, `auth_request
-/_client_gate`, which admits only that client's members; the shared instance at
-`turing.viglet.cloud` runs none, since every signed-in user may reach it. A manifest
-states one `gate:` per route, and `agreeInstances` holds the copies to that same route,
-so one of the two is always reported: without `gate:` every copy is "gated and the
-manifest states no gate", and with it the shared route is "open to anyone".
-
-Build it as `instances.gate:`, the URI each copy's route sends its subrequest to,
-compared both ways for the copies exactly as JCT18 compares the route's own; the route's
-`gate:` then speaks only for the hosts the manifest lists. Absent, a copy is held to the
-route's gate as today, so a platform whose copies and main instance are gated alike
-writes nothing new.
-
-Tests: route ungated and `instances.gate: /_client_gate` agree with Viglet's
-`docker/clients.nginx.conf`; a copy missing the gate is "open to anyone"; a copy gated
-through a different URI is named with both; no `instances.gate:` keeps today's report.
-
 ### §JCT56 Top-level compose files the platform names
 
 Found shipping JCT53: `JCLOUD_PLATFORM=../cloud:../../viglet/cloud bash ci/check.sh`

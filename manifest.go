@@ -70,11 +70,20 @@ type Manifest struct {
 	Instances *Instances `yaml:"instances"`
 }
 
+// gateURI is what a gate: names: the path of the subrequest the edge makes.
+func gateURI(s string) bool {
+	return strings.HasPrefix(s, "/") && !strings.ContainsAny(s, " \t")
+}
+
 // Instances names a service's per-client copies by templates over {client}.
 type Instances struct {
 	Service string `yaml:"service"` // the compose service, e.g. turing-{client}
 	Host    string `yaml:"host"`    // its route's host, e.g. turing-{client}.viglet.cloud
 	Profile string `yaml:"profile"` // its compose profile, e.g. client-{client}
+	// The URI each copy's route sends its gate subrequest to (JCT55). Absent, a
+	// copy is held to its route's own gate:. A platform that gates every client's
+	// copy and leaves the shared instance open declares the two apart.
+	Gate string `yaml:"gate"`
 }
 
 type Health struct {
@@ -386,7 +395,7 @@ func (m *Manifest) validateRoutes() []string {
 		if r.EnabledBy != "" && !envRE.MatchString(r.EnabledBy) {
 			bad("%s.enabled_by: %q is not a variable name, unprefixed and upper case", at, r.EnabledBy)
 		}
-		if r.Gate != "" && (!strings.HasPrefix(r.Gate, "/") || strings.ContainsAny(r.Gate, " \t")) {
+		if r.Gate != "" && !gateURI(r.Gate) {
 			bad("%s.gate: %q is not a URI path — it is the subrequest the edge makes, like /oauth2/auth", at, r.Gate)
 		}
 		for _, d := range r.Proxy {
@@ -461,6 +470,9 @@ func (m *Manifest) validateNeeds() []string {
 			if f.value != "" && !strings.Contains(f.value, "{client}") {
 				bad("instances.%s: %q does not name {client}, so every copy would share it", f.key, f.value)
 			}
+		}
+		if in.Gate != "" && !gateURI(in.Gate) {
+			bad("instances.gate: %q is not a URI path — it is the subrequest each copy's route makes, like /_client_gate", in.Gate)
 		}
 	}
 	if m.EnvPrefixDecl != "" && !envPrefixRE.MatchString(m.EnvPrefixDecl) {
