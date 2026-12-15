@@ -49,6 +49,57 @@ is passed through.
 The two repositories land in order: the platform script first, then the jcloud release
 that drops the fallback, or the platform's CI turns red on a model it never built.
 
+### §JCT57 A volume's own name with - as _
+
+Found adopting jcloud v0.13.0 in Viglet Cloud (cloud C190). `turing-demo` mounts
+`turing_demo_model_cache` and `turing_demo_djl_cache` beside `turing_demo_store`. Under
+`volume_name: "{name_}_{volume}"` the manifest volume would have to be named
+`model_cache`, and a manifest volume name is a short name, so `_` is refused; named
+`model-cache`, the template spells `turing_demo_model-cache`, which is not the volume.
+Renaming a live volume is a data migration, so the two caches go undeclared.
+
+Build it as a `{volume_}` word in `volume_name`, the volume's short name with `-` as
+`_`, the same rule `{name_}` applies to the service. Viglet then writes
+`{name_}_{volume_}`, and `model-cache` asks for `turing_demo_model_cache`.
+
+Tests: `{name_}_{volume_}` spells `turing_demo_model_cache` for `turing-demo`'s
+`model-cache`; `{volume}` and `{volume_}` together, or neither, is refused; the default
+is unchanged.
+
+### §JCT58 One variable's key spelled out
+
+Found adopting jcloud v0.13.0 in Viglet Cloud (cloud C190). `turing-demo` runs the
+Turing image, so its variable is `TURING_URL`, and Viglet sets it from
+`VIGLET_TURING_DEMO_URL`. `env_key: "VIGLET_{var}"` spells `VIGLET_TURING_URL`, which is
+the shared Turing's key, so agree reports the compose file as not reading it and the key
+as outside the demo's prefix. No platform-wide template spells both: the demo reads a
+product's variable under a prefix that is not the product's.
+
+Build it as `key:` on one `env:` entry, the configuration key spelled out, used in place
+of the `env_key` template for that variable. It is still held to the manifest's
+`env_prefix` (JCT54's check), so the orphan scan still sees it. `key:` with `shared:` is
+refused, since a shared key is its own name.
+
+Tests: `key: VIGLET_TURING_DEMO_URL` on `TURING_URL` asks compose for
+`${VIGLET_TURING_DEMO_URL` and `.env.example` for `VIGLET_TURING_DEMO_URL=`; a `key:`
+outside the prefix is refused; `key:` beside `shared: true` is refused.
+
+### §JCT59 The image variable is a known key
+
+Found adopting jcloud v0.13.0 in Viglet Cloud (cloud C190). Viglet's
+`docker/.env.example` carries `VIGLET_TURING_DEMO_IMAGE=`, so the demo can be pinned
+apart from the shared Turing. It is the demo's `image_var` (`VIGLET_{NAME}_IMAGE`), and
+agree's orphan scan reports it as "not declared by the manifest", because the keys it
+counts as known are the variables and the hosts keys, never the image variable the
+deploy pins.
+
+Count `prof.ImageVarOf(m)` as a known key in `orphanEnvKeys` when the manifest has an
+image and no `build:`. A template that carries it is stating where the image is pinned;
+it is not an invitation to set a key nobody reads.
+
+Tests: `PASTE_IMAGE=` in `.env.example` is not an orphan for the fixture; under `build:`
+it still is.
+
 ## Block C — The product page: jcloud on japode.com/jcloud/
 
 ## Block D — What jcloud prints: a report a reader can act on

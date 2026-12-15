@@ -4,6 +4,10 @@
 
 ## Block B — A second platform: jcloud checks a tree that is not the Japode one
 
+- 🛠 **JCT57** (deps: —) **volume_name cannot spell a volume whose own name holds _, so turing_demo_model_cache goes undeclared** — A manifest volume name refuses _, and renaming a live volume is a data migration. → §JCT57
+- 🛠 **JCT58** (deps: —) **One env_key template cannot spell a variable read under another service's prefix, as turing-demo's TURING_URL** — turing-demo reads TURING_URL from VIGLET_TURING_DEMO_URL, which VIGLET_{var} spells as the shared Turing's key. → §JCT58
+- 🛠 **JCT59** (deps: —) **The image variable a template carries is reported as an orphan key nobody reads** — Viglet's .env.example pins turing-demo apart through VIGLET_TURING_DEMO_IMAGE, and agree refuses it. → §JCT59
+
 ## Block C — The product page: jcloud on japode.com/jcloud/
 
 ## Block D — What jcloud prints: a report a reader can act on
