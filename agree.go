@@ -188,7 +188,7 @@ func (m *Manifest) AgreeIn(root string, prof *Profile, in AgreeInputs) ([]string
 		conf, err := os.ReadFile(filepath.Join(root, svcDir, "backup.conf"))
 		switch {
 		case err == nil:
-			p = append(p, m.agreeBackupConf(confRel, string(conf), needs)...)
+			p = append(p, m.agreeBackupConf(confRel, string(conf), needs, prof)...)
 		case m.wantsBackupConf(needs):
 			bad("%s: the manifest declares sqlite or exclude paths, or a need whose provider asks for a directive, and this file is not there", confRel)
 		}
@@ -358,7 +358,7 @@ func (m *Manifest) agreeCompose(at, body string, prof *Profile) []string {
 	}
 
 	for _, v := range m.Volumes {
-		want := m.Name + "-" + v.Name
+		want := prof.Volume(m.Name, v.Name)
 		if !strings.Contains(body, want+":"+v.Path) {
 			bad("%s: nothing mounts %s at %s", at, want, v.Path)
 		}
@@ -401,14 +401,15 @@ func (m *Manifest) agreeRouteSource(at, body string) []string {
 	return p
 }
 
-func (m *Manifest) agreeBackupConf(at, body string, needs []resolvedNeed) []string {
+func (m *Manifest) agreeBackupConf(at, body string, needs []resolvedNeed, prof *Profile) []string {
 	var p []string
 	bad := func(format string, args ...any) { p = append(p, fmt.Sprintf(format, args...)) }
 
-	// The volume key backup.conf names is the compose key, which is the short name
-	// plus the volume's own — the same derivation the compose check makes.
+	// The volume key backup.conf names is the compose key, which volume_name derives
+	// from the short name and the volume's own (JCT53) — the same derivation the
+	// compose check makes.
 	for _, v := range m.Volumes {
-		key := m.Name + "-" + v.Name
+		key := prof.Volume(m.Name, v.Name)
 		for _, f := range v.SQLite {
 			if !hasDirective(body, "sqlite", key, f) {
 				bad("%s: no `sqlite %s %s`, so a database the manifest declares would be copied byte for byte", at, key, f)
@@ -443,7 +444,7 @@ func (m *Manifest) agreeBackupConf(at, body string, needs []resolvedNeed) []stri
 		if len(fields) < 2 || strings.HasPrefix(fields[0], "#") {
 			continue
 		}
-		if !m.declaresDirective(fields, needs) {
+		if !m.declaresDirective(fields, needs, prof) {
 			bad("%s: `%s` is not declared by the manifest", at, strings.Join(fields, " "))
 		}
 	}
@@ -473,7 +474,7 @@ func hasDirective(body, kind string, want ...string) bool {
 	return false
 }
 
-func (m *Manifest) declaresDirective(fields []string, needs []resolvedNeed) bool {
+func (m *Manifest) declaresDirective(fields []string, needs []resolvedNeed, prof *Profile) bool {
 	kind, key := fields[0], fields[1]
 	if len(fields) == 2 {
 		for _, n := range needs {
@@ -483,12 +484,12 @@ func (m *Manifest) declaresDirective(fields []string, needs []resolvedNeed) bool
 		}
 		return false
 	}
-	return m.declares(kind, key, fields[2])
+	return m.declares(kind, key, fields[2], prof)
 }
 
-func (m *Manifest) declares(kind, key, path string) bool {
+func (m *Manifest) declares(kind, key, path string, prof *Profile) bool {
 	for _, v := range m.Volumes {
-		if m.Name+"-"+v.Name != key {
+		if prof.Volume(m.Name, v.Name) != key {
 			continue
 		}
 		list := v.SQLite

@@ -19,6 +19,7 @@
 - ✅ **JCT20** **agree demands an exposed port and an HTTP health path, so a service on a user network with a TCP probe cannot agree** — probe: tcp needs no path, and a service with no expose or ports shows its port in its healthcheck; a declared expose still has to list it (design recorded in `compose_model.go`).
 - ✅ **JCT21** **agree refuses a compose model whose environment holds a number, such as PORT: 2700, which compose accepts** — agree decodes a compose model whose environment holds numbers, booleans or null, renders each as compose does and compares every manifest it carries.
 - ✅ **JCT30** **On Windows, agree names some missing files with backslashes and others with slashes in one report** — agree names a file it could not read once, with the profile's slashes, on every OS, so go test passes on Windows too.
+- ✅ **JCT53** **agree derives every volume as <name>-<volume>, so a platform whose volumes are named turing_store cannot agree** — jcloud.yml's volume_name names the volume a manifest volume mounts, and agree, export, install and instance copies all read it (design recorded in `README.md`).
 
 ## Block C — The product page: jcloud on japode.com/jcloud/
 

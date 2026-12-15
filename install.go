@@ -190,7 +190,7 @@ func planInstall(archive, root, identity string, run dockerRunner) (*installPlan
 	// The needs, from the addons the archive carries: the target has none yet.
 	volumes := []string{}
 	for _, v := range p.m.Volumes {
-		volumes = append(volumes, p.m.Name+"-"+v.Name)
+		volumes = append(volumes, p.prof.Volume(p.m.Name, v.Name))
 	}
 	for _, n := range p.m.Needs {
 		if n.Shared != "" {

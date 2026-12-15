@@ -235,7 +235,7 @@ func ExportState(root, name, dir string, stop bool, run streamRunner) (files []e
 		notes = append(notes, fmt.Sprintf("the volumes were copied while %s ran; --stop takes them at rest", container))
 	}
 	for _, v := range m.Volumes {
-		key := m.Name + "-" + v.Name
+		key := prof.Volume(m.Name, v.Name)
 		member := "data/" + key + ".tar"
 		f, err := stage(dir, member, func(w io.Writer) error {
 			return run(w, "docker", "cp", container+":"+v.Path, "-")

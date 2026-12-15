@@ -4,9 +4,9 @@
 
 ## Block B — A second platform: jcloud checks a tree that is not the Japode one
 
-- 📋 **JCT53** (deps: —) **agree derives every volume as <name>-<volume>, so a platform whose volumes are named turing_store cannot agree** — Renaming a live volume is a data migration, and leaving volumes: out switches the check off, so Viglet Cloud cannot state what it mounts. → §JCT53
 - 📋 **JCT54** (deps: —) **Under one env_prefix shared by every product, each manifest reads the other products' and the platform's keys as orphans** — Viglet Cloud sets TURING_URL from VIGLET_TURING_URL, so VIGLET_ is its only workable prefix and agree refuses all three manifests. → §JCT54
 - 📋 **JCT55** (deps: —) **One gate: covers a route and its client copies alike, so gated silos beside an ungated shared instance cannot agree** — Viglet Cloud gates each client copy through /_client_gate and leaves the shared Turing open to every signed-in user, which no manifest can state. → §JCT55
+- 🛠 **JCT56** (deps: —) **The top-level compose file is read only at the platform root, so one kept under docker/ cannot be surveyed** — Viglet Cloud's compose lives in docker/, and its contract test fails on that checkout. → §JCT56
 
 ## Block C — The product page: jcloud on japode.com/jcloud/
 

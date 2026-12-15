@@ -16,9 +16,11 @@
 // The registry is never read. The copies are what the model and the edge carry, so
 // those are where they are found, and a client in the registry the generator did
 // not render is the generator's own check to report. Nor is anything compared that
-// is meant to differ between copies: the host, the client key in variables, the
-// volume names the generator chooses. Each variable the manifest declares has to be
-// set, and its value is the copy's own.
+// is meant to differ between copies: the host and the client key in variables. Each
+// variable the manifest declares has to be set, and its value is the copy's own.
+// Each volume is the copy's own too, named by jcloud.yml's volume_name with the
+// copy's service standing in for the short name (JCT53), so a copy mounting the
+// product's volume, or none, is reported.
 package main
 
 import (
@@ -99,6 +101,11 @@ func (m *Manifest) agreeInstances(model *composeModel, byHost map[string]*proxy,
 			}
 			if m.Health.StartPeriod != "" && svc.Healthcheck.StartPeriod != m.Health.StartPeriod {
 				bad("%s: start_period is %q and not %s", at, svc.Healthcheck.StartPeriod, m.Health.StartPeriod)
+			}
+		}
+		for _, v := range m.Volumes {
+			if want := prof.Volume(name, v.Name); !svc.mounts(want, v.Path) {
+				bad("%s: nothing mounts %s at %s, the copy's own %s volume", at, want, v.Path, v.Name)
 			}
 		}
 		for _, e := range m.Env {

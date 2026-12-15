@@ -49,27 +49,6 @@ is passed through.
 The two repositories land in order: the platform script first, then the jcloud release
 that drops the fallback, or the platform's CI turns red on a model it never built.
 
-### §JCT53 A volume name the platform spells
-
-Found adopting jcloud in Viglet Cloud (cloud C190). `agree` holds a manifest volume to
-the mount `<name>-<volume>`, so `turing`'s `store` must be `turing-store`. Viglet's
-compose mounts `turing_store`, `shio_store` and `dumont_store` at `/app/store`, and the
-client copies `turing_vilt_store` (`turing-vilt` with `-` as `_`). Renaming a live
-volume is a data migration, and leaving `volumes:` out switches the comparison off, so
-no manifest there can state what it mounts.
-
-Build it as a `jcloud.yml` key, `volume_name:`, a template over `{name}` (the short name
-or the instance's service), `{NAME_}` (that name with `-` as `_`) and `{volume}`.
-Absent, it is `{name}-{volume}`, which is what the Japode layout has always been; Viglet
-sets `{NAME_}_{volume}` in lower case, or the key spells case explicitly. Every reader
-of the derived name asks the profile: the compose model's mount, `export`'s volume tar,
-`backup` and the instance copies.
-
-Tests: the default still asks `paste-data`; `{NAME_}_{volume}` asks `turing_store` for
-`turing` and `turing_vilt_store` for the instance `turing-vilt`; an unknown placeholder
-or a template with no `{volume}` is refused by name; a mount under the old derivation is
-reported, not accepted.
-
 ### §JCT54 How a key is spelled, apart from which keys are mine
 
 Found adopting jcloud in Viglet Cloud (cloud C190). Viglet's compose sets a product's
@@ -112,6 +91,28 @@ writes nothing new.
 Tests: route ungated and `instances.gate: /_client_gate` agree with Viglet's
 `docker/clients.nginx.conf`; a copy missing the gate is "open to anyone"; a copy gated
 through a different URI is named with both; no `instances.gate:` keeps today's report.
+
+### §JCT56 Top-level compose files the platform names
+
+Found shipping JCT53: `JCLOUD_PLATFORM=../cloud:../../viglet/cloud bash ci/check.sh`
+fails `TestAddonsAndTheEdgeAreDeclaredAndNotStrangers` on the Viglet checkout with `open
+docker-compose.yml: no such file or directory`. Viglet Cloud keeps its compose files
+under `docker/` (`docker/docker-compose.yml` plus `docker-compose.clients.yml`), and
+`jcloud.yml` cannot say so: `survey.go`, `export.go`, `export_data.go`,
+`export_certs.go`, `install.go`, `jobs.go` and `job_deploy.go` each join `root` with the
+literal `docker-compose.yml`.
+
+Build it as a `jcloud.yml` key, `compose:`, a list of the top-level compose files in the
+order `docker compose -f` takes them. Absent, it is `[docker-compose.yml]`. Every reader
+of the edge compose asks the profile for that list: survey's declared containers, export
+and install's edge and volume names, and the `-f` arguments jobs and deploy pass. A
+second file is read as an overlay (its services join, its keys win), not as a separate
+platform.
+
+Tests: the default still reads the root file; `compose: [docker/docker-compose.yml,
+docker/docker-compose.clients.yml]` declares a service only the second file holds; a
+listed file that does not exist is named in the error; the platform contract test passes
+on both checkouts.
 
 ## Block C — The product page: jcloud on japode.com/jcloud/
 

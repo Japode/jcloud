@@ -26,7 +26,7 @@ func copyService(client, profile string) string {
       "expose": ["8080"],
       "healthcheck": {"start_period": "10s", "test": ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]},
       "image": "${PASTE_IMAGE:-ghcr.io/x/paste:latest}",
-      "volumes": [{"source": "paste_%[1]s_data", "target": "/data", "type": "volume"}]
+      "volumes": [{"source": "paste-%[1]s-data", "target": "/data", "type": "volume"}]
     }`, client, profile)
 }
 
@@ -85,8 +85,8 @@ func TestEveryCopyAgreesWithTheProduct(t *testing.T) {
 	}
 }
 
-// Each copy is held to the product's fixed facts, and only those: its host, its
-// variable values and its volume names are its own.
+// Each copy is held to the product's fixed facts, and only those: its host and its
+// variable values are its own, and its volumes are named for it (JCT53).
 func TestACopyThatDriftedFromTheProduct(t *testing.T) {
 	acme := `"container_name": "japode-paste-acme"`
 	for _, c := range []struct{ name, old, new, want string }{
@@ -98,10 +98,12 @@ func TestACopyThatDriftedFromTheProduct(t *testing.T) {
       "environment": {"DATABASE_PATH": "/data/paste.db", "SITE_URL": "https://paste-acme.example.com"},
       "expose": ["8090"]`, "compose services.paste-acme (client acme): nothing exposes port 8080"},
 		{"a literal image", `"${PASTE_IMAGE:-ghcr.io/x/paste:latest}",
-      "volumes": [{"source": "paste_acme_data"`, `"ghcr.io/x/paste:1.0",
-      "volumes": [{"source": "paste_acme_data"`, "does not run the version the product is pinned at"},
+      "volumes": [{"source": "paste-acme-data"`, `"ghcr.io/x/paste:1.0",
+      "volumes": [{"source": "paste-acme-data"`, "does not run the version the product is pinned at"},
 		{"a variable the generator forgot", `{"DATABASE_PATH": "/data/paste.db", "SITE_URL": "https://paste-acme.example.com"}`, `{"SITE_URL": "https://paste-acme.example.com"}`, "(client acme): the environment does not set DATABASE_PATH"},
 		{"another container name", acme, `"container_name": "acme-paste"`, "container_name is \"acme-paste\" and not japode-paste-acme"},
+		// JCT53: a copy mounting the product's volume shares the product's data.
+		{"the product's volume", `"source": "paste-acme-data"`, `"source": "paste-data"`, "(client acme): nothing mounts paste-acme-data at /data, the copy's own data volume"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			problems, _ := agreeInstanced(t, c.old, c.new, nil)

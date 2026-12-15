@@ -18,7 +18,9 @@
 //
 // The templates use three words. {name} is the manifest's short name, {NAME} is
 // that name as SCREAM spells it (the variable prefix), and {type} is a need's type.
-// {image} is the resolved image, and only the deploy command takes it.
+// {image} is the resolved image, and only the deploy command takes it. volume_name
+// alone takes {name_}, the short name with `-` as `_` in lower case, and {volume},
+// the manifest volume's own name (JCT53).
 package main
 
 import (
@@ -28,6 +30,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -50,6 +53,12 @@ type Profile struct {
 	PinFile         string // where the deploy writes those variables
 	Deploy          string // the command `up` prints, with {name} and {image}
 	Addon           string // where a need's provider sits, with {type}
+
+	// The compose key a manifest volume is mounted from (JCT53), with {name} or
+	// {name_} and {volume}. Japode's is {name}-{volume}; a platform whose live
+	// volumes are spelled otherwise says so here, since renaming a volume that holds
+	// data is a migration and not a configuration change.
+	VolumeName string
 
 	// How the platform backs a service up (JCT6). "backup-conf" is Japode's: a
 	// backup.conf beside the manifest in scripts/backup-lib.sh's directive
@@ -92,6 +101,7 @@ func DefaultProfile() *Profile {
 		PinFile:         ".deploy-state/images.env",
 		Deploy:          "DEPLOY_SERVICE={name} DEPLOY_IMAGE={image} bash scripts/deploy.sh {name}",
 		Addon:           "addons/{type}/addon.yml",
+		VolumeName:      "{name}-{volume}",
 		Backup:          "backup-conf",
 		EnvExample:      ".env.example",
 	}
@@ -115,6 +125,7 @@ type profileFile struct {
 	PinFile         *string   `yaml:"pin_file"`
 	Deploy          *string   `yaml:"deploy"`
 	Addon           *string   `yaml:"addon"`
+	VolumeName      *string   `yaml:"volume_name"`
 	Backup          *string   `yaml:"backup"`
 	Builds          *bool     `yaml:"builds"`
 	EnvExample      *string   `yaml:"env_example"`
@@ -170,6 +181,7 @@ func ParseProfile(data []byte) (*Profile, error) {
 	set(&p.PinFile, f.PinFile)
 	set(&p.Deploy, f.Deploy)
 	set(&p.Addon, f.Addon)
+	set(&p.VolumeName, f.VolumeName)
 	set(&p.Backup, f.Backup)
 	set(&p.EnvExample, f.EnvExample)
 	if f.Builds != nil {
@@ -266,7 +278,42 @@ func (p *Profile) Validate() []string {
 	for _, c := range p.Carry {
 		relative("carry", c)
 	}
+	out = append(out, p.validateVolumeName()...)
 	return append(out, p.Host.validate()...)
+}
+
+// volumeWordRE is every {word} a template carries.
+var volumeWordRE = regexp.MustCompile(`\{[^{}]*\}`)
+
+// validateVolumeName holds volume_name to the words it can be given (JCT53). Two
+// volumes of one service must not derive one name, so {volume} is required; two
+// services must not either, so one spelling of the name is.
+func (p *Profile) validateVolumeName() []string {
+	var out []string
+	t := p.VolumeName
+	for _, w := range volumeWordRE.FindAllString(t, -1) {
+		if w != "{name}" && w != "{name_}" && w != "{volume}" {
+			out = append(out, fmt.Sprintf("volume_name is %q and names %s, and it takes {name}, {name_} and {volume}", t, w))
+		}
+	}
+	if strings.Count(t, "{volume}") != 1 {
+		out = append(out, fmt.Sprintf("volume_name is %q and has to name {volume} exactly once, or two volumes of a service would share one name", t))
+	}
+	if strings.Count(t, "{name}")+strings.Count(t, "{name_}") != 1 {
+		out = append(out, fmt.Sprintf("volume_name is %q and has to name the service exactly once, as {name} or {name_}", t))
+	}
+	return out
+}
+
+// Volume is the compose key a service's volume is mounted from (JCT53): for a
+// manifest's own service, and for each instance copy, whose name stands in for
+// the short name.
+func (p *Profile) Volume(service, volume string) string {
+	return strings.NewReplacer(
+		"{name_}", strings.ReplaceAll(service, "-", "_"),
+		"{name}", service,
+		"{volume}", volume,
+	).Replace(p.VolumeName)
 }
 
 // ManifestPath is where one service's manifest sits, relative to the root. A

@@ -236,7 +236,7 @@ func (m *Manifest) agreeComposeModel(model *composeModel, needs []resolvedNeed, 
 	}
 
 	for _, v := range m.Volumes {
-		if want := m.Name + "-" + v.Name; !svc.mounts(want, v.Path) {
+		if want := prof.Volume(m.Name, v.Name); !svc.mounts(want, v.Path) {
 			bad("%s: nothing mounts %s at %s", at, want, v.Path)
 		}
 	}
