@@ -49,23 +49,6 @@ is passed through.
 The two repositories land in order: the platform script first, then the jcloud release
 that drops the fallback, or the platform's CI turns red on a model it never built.
 
-### §JCT57 A volume's own name with - as _
-
-Found adopting jcloud v0.13.0 in Viglet Cloud (cloud C190). `turing-demo` mounts
-`turing_demo_model_cache` and `turing_demo_djl_cache` beside `turing_demo_store`. Under
-`volume_name: "{name_}_{volume}"` the manifest volume would have to be named
-`model_cache`, and a manifest volume name is a short name, so `_` is refused; named
-`model-cache`, the template spells `turing_demo_model-cache`, which is not the volume.
-Renaming a live volume is a data migration, so the two caches go undeclared.
-
-Build it as a `{volume_}` word in `volume_name`, the volume's short name with `-` as
-`_`, the same rule `{name_}` applies to the service. Viglet then writes
-`{name_}_{volume_}`, and `model-cache` asks for `turing_demo_model_cache`.
-
-Tests: `{name_}_{volume_}` spells `turing_demo_model_cache` for `turing-demo`'s
-`model-cache`; `{volume}` and `{volume_}` together, or neither, is refused; the default
-is unchanged.
-
 ### §JCT58 One variable's key spelled out
 
 Found adopting jcloud v0.13.0 in Viglet Cloud (cloud C190). `turing-demo` runs the

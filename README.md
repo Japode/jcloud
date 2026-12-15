@@ -116,6 +116,7 @@ route:
 container_prefix: japode-
 image_var: "{NAME}_IMAGE"              # {NAME}: the short name, upper case, - as _
 volume_name: "{name}-{volume}"         # the compose volume a manifest volume mounts;
+                                       # {volume_} is the volume with - as _
                                        # {name_} is the service with - as _
 env_key: "{prefix}{var}"               # how a variable's key is spelled; env_prefix
                                        # still says which keys a service owns

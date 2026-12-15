@@ -20,7 +20,8 @@
 // that name as SCREAM spells it (the variable prefix), and {type} is a need's type.
 // {image} is the resolved image, and only the deploy command takes it. volume_name
 // alone takes {name_}, the short name with `-` as `_` in lower case, and {volume},
-// the manifest volume's own name (JCT53). env_key alone takes {prefix}, the
+// the manifest volume's own name (JCT53), or {volume_}, that name with `-` as `_`
+// (JCT57). env_key alone takes {prefix}, the
 // manifest's env_prefix, and {var}, the variable's own name (JCT54).
 package main
 
@@ -56,7 +57,7 @@ type Profile struct {
 	Addon           string // where a need's provider sits, with {type}
 
 	// The compose key a manifest volume is mounted from (JCT53), with {name} or
-	// {name_} and {volume}. Japode's is {name}-{volume}; a platform whose live
+	// {name_} and {volume} or {volume_} (JCT57). Japode's is {name}-{volume}; a platform whose live
 	// volumes are spelled otherwise says so here, since renaming a volume that holds
 	// data is a migration and not a configuration change.
 	VolumeName string
@@ -322,12 +323,12 @@ func (p *Profile) validateVolumeName() []string {
 	var out []string
 	t := p.VolumeName
 	for _, w := range volumeWordRE.FindAllString(t, -1) {
-		if w != "{name}" && w != "{name_}" && w != "{volume}" {
-			out = append(out, fmt.Sprintf("volume_name is %q and names %s, and it takes {name}, {name_} and {volume}", t, w))
+		if w != "{name}" && w != "{name_}" && w != "{volume}" && w != "{volume_}" {
+			out = append(out, fmt.Sprintf("volume_name is %q and names %s, and it takes {name}, {name_}, {volume} and {volume_}", t, w))
 		}
 	}
-	if strings.Count(t, "{volume}") != 1 {
-		out = append(out, fmt.Sprintf("volume_name is %q and has to name {volume} exactly once, or two volumes of a service would share one name", t))
+	if strings.Count(t, "{volume}")+strings.Count(t, "{volume_}") != 1 {
+		out = append(out, fmt.Sprintf("volume_name is %q and has to name the volume exactly once, as {volume} or {volume_}, or two volumes of a service would share one name", t))
 	}
 	if strings.Count(t, "{name}")+strings.Count(t, "{name_}") != 1 {
 		out = append(out, fmt.Sprintf("volume_name is %q and has to name the service exactly once, as {name} or {name_}", t))
@@ -342,6 +343,7 @@ func (p *Profile) Volume(service, volume string) string {
 	return strings.NewReplacer(
 		"{name_}", strings.ReplaceAll(service, "-", "_"),
 		"{name}", service,
+		"{volume_}", strings.ReplaceAll(volume, "-", "_"),
 		"{volume}", volume,
 	).Replace(p.VolumeName)
 }

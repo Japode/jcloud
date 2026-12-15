@@ -29,11 +29,26 @@ func TestAVolumeNameTemplateSpellsTheLiveVolume(t *testing.T) {
 	}
 }
 
+// JCT57: a volume whose own name holds a - is spelled with _ under {volume_}.
+func TestAVolumesOwnNameWithUnderscores(t *testing.T) {
+	prof, err := ParseProfile([]byte("volume_name: \"{name_}_{volume_}\"\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := prof.Volume("turing-demo", "model-cache"); got != "turing_demo_model_cache" {
+		t.Fatalf("got %q", got)
+	}
+	if got := DefaultProfile().Volume("paste", "model-cache"); got != "paste-model-cache" {
+		t.Fatalf("the default is unchanged, got %q", got)
+	}
+}
+
 func TestABadVolumeNameIsRefused(t *testing.T) {
 	for _, c := range []struct{ template, want string }{
 		{"{name}_{vol}", "names {vol}"},
-		{"{name}-data", "{volume} exactly once"},
-		{"{volume}-{volume}-{name}", "{volume} exactly once"},
+		{"{name}-data", "the volume exactly once"},
+		{"{volume}-{volume}-{name}", "the volume exactly once"},
+		{"{name}-{volume}-{volume_}", "the volume exactly once"},
 		{"store-{volume}", "name the service exactly once"},
 		{"{name}-{name_}-{volume}", "name the service exactly once"},
 	} {
