@@ -84,9 +84,9 @@ collector. Viglet Cloud is that platform: nginx rather than Caddy, client silos
 instanced per key, and its own timers for backups, the crawl and `configure-realm`.
 
 Adoption is the files C190 already names (`jcloud.yml`, manifests for Turing, Shio,
-Dumont and the silos, a root `.env.example`), plus a `host:` key for its timers, disk
-and certificates, plus the JCT28 timer installed on the server. Nothing Viglet-specific
-is written in bash.
+Dumont and the silos, `env_example: docker/.env.example` in `jcloud.yml`, no root copy),
+plus a `host:` key for its timers, disk and certificates, plus the JCT28 timer installed
+on the server. Nothing Viglet-specific is written in bash.
 
 Anything that adoption has to work around is filed here as its own line, the way JCT21
 was.
